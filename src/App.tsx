@@ -13,7 +13,6 @@ import { InfoBox } from './components/common/Shared';
 
 // Panels
 import { SignBytesPanel } from './panels/SignBytesPanel';
-import { ClaimSwapRewardsPanel } from './panels/ClaimSwapRewardsPanel';
 import { BestQuoteSwapPanel } from './panels/BestQuoteSwapPanel';
 import { SplitCoinsPanel } from './panels/SplitCoinsPanel';
 import { TransferObjectPanel } from './panels/TransferObjectPanel';
@@ -84,14 +83,6 @@ function Main({ util }: { util: UtilTab }) {
         </div>
       </div>
 
-      <div style={{ display: util === 'claim-swap' ? 'block' : 'none' }}>
-        {!account ? (
-          <InfoBox title="Connect Wallet" text="Connect a wallet to claim and swap rewards." />
-        ) : (
-          <ClaimSwapRewardsPanel />
-        )}
-      </div>
-
       <div style={{ display: util === 'best-quote' ? 'block' : 'none' }}>
         {!account ? (
           <InfoBox title="Connect Wallet" text="Connect a wallet to swap tokens with best quote." />
@@ -140,7 +131,6 @@ function getUtilFromHash(): UtilTab {
   if (h.includes('sign')) return 'sign';
   if (h.includes('split')) return 'split';
   if (h.includes('transfer')) return 'transfer';
-  if (h.includes('claim-swap')) return 'claim-swap';
   if (h.includes('best-quote')) return 'best-quote';
   if (h.includes('multisig-create')) return 'multisig-create';
   if (h.includes('multisig-combine')) return 'multisig-combine';

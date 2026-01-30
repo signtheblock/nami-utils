@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { act } from 'react-dom/test-utils';
+import { act } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { App } from './App';
 
@@ -48,35 +48,6 @@ vi.mock('@mysten/sui/transactions', () => ({
   },
 }));
 
-vi.mock('@alphafi/alphafi-sdk', () => ({
-  coinsList: {
-    SUI: { type: '0x2::sui::SUI' },
-    STSUI: { type: '0x3::stsui::STSUI' },
-    USDC: { type: '0x4::usdc::USDC' },
-    ALPHA: { type: '0x5::alpha::ALPHA' },
-    USDT: { type: '0x6::usdt::USDT' },
-  },
-}));
-
-vi.mock('@alphafi/alphalend-sdk', () => ({
-  AlphalendClient: class {
-    constructor() {}
-    async getUserPortfolio() { return mockPortfolio; }
-    async claimRewards() { return {}; }
-  },
-  getUserPositionCapId: async () => '0xpos',
-}));
-
-vi.mock('@7kprotocol/sdk-ts', () => ({
-  setSuiClient: () => {},
-  getQuote: async () => ({ route: [], out: '0' }),
-  buildTx: async () => ({}),
-}));
-
-vi.mock('@cetusprotocol/cetus-sui-clmm-sdk', () => ({
-  initCetusSDK: async () => ({ router: {} }),
-}));
-
 const renderApp = () => {
   const client = new QueryClient();
   return render(
@@ -112,43 +83,17 @@ describe('Merge Coins view', () => {
     expect(screen.getByText('Total')).toBeInTheDocument();
 
     // Two groups: SUI (2) and USDC (1)
-    expect(screen.getByText('SUI')).toBeInTheDocument();
+    expect(await screen.findByText('Sui (SUI)')).toBeInTheDocument();
     expect(screen.getByText('2')).toBeInTheDocument();
-    expect(screen.getByText('USDC')).toBeInTheDocument();
+    expect(screen.getByText('USD Coin (USDC)')).toBeInTheDocument();
     expect(screen.getByText('1')).toBeInTheDocument();
     // USDC total is displayed with symbol in the same cell; assert presence of symbol and infer count from metadata
-    expect(screen.getAllByText('USDC').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/USDC/).length).toBeGreaterThan(0);
 
     // Copy button is present
+
     const copyBtns = screen.getAllByLabelText('Copy');
     expect(copyBtns.length).toBeGreaterThan(0);
-  });
-});
-
-describe('Claim & Swap behavior', () => {
-  it('stages claimables after Claim', async () => {
-    mockAccount = { address: '0xabc' };
-    mockPortfolio = [
-      {
-        rewardsToClaimUsd: '10',
-        rewardsToClaim: [
-          { coinType: '0x4::usdc::USDC', rewardAmount: '100' },
-          { coinType: '0x5::alpha::ALPHA', rewardAmount: '50' },
-        ],
-      },
-    ];
-
-    renderApp();
-
-    // Switch to Claim & Swap tab
-    fireEvent.click(screen.getByText('Claim & Swap Rewards'));
-
-    // Wait for effect-populated totals to render
-    await screen.findByText(/Total USD: 10/i);
-    // Click Claim to submit and stage amounts
-    fireEvent.click(screen.getByRole('button', { name: /claim$/i }));
-    // Verify claim submission toast appears (more stable than staging text)
-    expect(await screen.findByText(/Claim submitted/i)).toBeInTheDocument();
   });
 });
 

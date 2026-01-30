@@ -4,7 +4,7 @@ import { getFullnodeUrl } from '@mysten/sui/client';
 import { toB64 } from '@mysten/sui/utils';
 import { CopyButton, btnSmall } from '../common/Shared';
 
-export type UtilTab = 'merge' | 'sign' | 'split' | 'transfer' | 'claim-swap' | 'best-quote' | 'multisig-create' | 'multisig-combine';
+export type UtilTab = 'merge' | 'sign' | 'split' | 'transfer' | 'best-quote' | 'multisig-create' | 'multisig-combine';
 
 export const MAINNET_URL = getFullnodeUrl('mainnet');
 export const TESTNET_URL = getFullnodeUrl('testnet');
@@ -23,7 +23,7 @@ export function Header({ rpcUrl, onRpcChange }: { rpcUrl: string; onRpcChange: (
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, justifyContent: 'space-between', marginBottom: 16 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <h1 style={{ fontSize: 22, margin: 0 }}>Sui Utils</h1>
+        <h1 style={{ fontSize: 22, margin: 0 }}>Nami Utils</h1>
         {pkBase64 && (
           <div style={{ background: '#f0fdf4', padding: '4px 8px', borderRadius: 6, border: '1px solid #dcfce7', fontSize: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
             <span style={{ color: '#166534', fontWeight: 600 }}>Your PK:</span>
@@ -72,14 +72,6 @@ export function SideNav({ current, onSelect }: { current: UtilTab; onSelect: (t:
           <NavItem label="Best Quote Swap" active={current === 'best-quote'} onClick={() => onSelect('best-quote')} icon="🔀" />
           <NavItem label="Create MultiSig" active={current === 'multisig-create'} onClick={() => onSelect('multisig-create')} icon="👥" />
           <NavItem label="Combine MultiSig" active={current === 'multisig-combine'} onClick={() => onSelect('multisig-combine')} icon="🔗" />
-        </div>
-      </div>
-      <div style={{ border: '1px solid #eee', borderRadius: 8, overflow: 'hidden' }}>
-        <div style={{ padding: '10px 12px', background: '#fafafa', borderBottom: '1px solid #eee', fontWeight: 600 }}>
-          Alphalend
-        </div>
-        <div style={{ display: 'block' }}>
-          <NavItem label="Claim & Swap Rewards" active={current === 'claim-swap'} onClick={() => onSelect('claim-swap')} icon="🏆" />
         </div>
       </div>
     </aside>

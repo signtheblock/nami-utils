@@ -75,7 +75,7 @@ describe('App render', () => {
 
   it('renders header and navigation', () => {
     renderApp();
-    expect(screen.getByText('Sui Utils')).toBeInTheDocument();
+    expect(screen.getByText('Nami Utils')).toBeInTheDocument();
     expect(screen.getByText('Merge Coins')).toBeInTheDocument();
     expect(screen.getByText('Sign Transaction')).toBeInTheDocument();
     expect(screen.getByText('Best Quote Swap')).toBeInTheDocument();

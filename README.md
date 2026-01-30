@@ -1,4 +1,4 @@
-Sui Utils DApp
+Nami Utils DApp
 
 A lightweight React dApp with utilities for Sui, including:
 - Sign Transaction Bytes: Paste base64 transaction bytes and sign with your connected wallet. Optionally, sign and execute.

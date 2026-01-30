@@ -16,10 +16,6 @@
     "@mysten/dapp-kit": "0.17.3",
     "@mysten/sui": "1.37.2",
     "@tanstack/react-query": "^5.56.2",
-    "@alphafi/alphalend-sdk": "^1.1.12",
-    "@alphafi/alphafi-sdk": "^0.0.85",
-    "@cetusprotocol/cetus-sui-clmm-sdk": "5.4.0",
-    "@7kprotocol/sdk-ts": "^2.3.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useCurrentAccount, useSuiClientContext, useSignAndExecuteTransaction } from '@mysten/dapp-kit';
+import { useCurrentAccount, useSuiClientContext, useSignAndExecuteTransaction, useSuiClient } from '@mysten/dapp-kit';
 import { Transaction } from '@mysten/sui/transactions';
 import { useToast } from '../toast';
 import { buildSuiVisionTxUrl } from '../lib/utils';
@@ -12,8 +12,9 @@ export function SplitCoinsPanel() {
   const { mutate: signAndExecute, isPending } = useSignAndExecuteTransaction();
   const toast = useToast();
   const { network } = useSuiClientContext();
+  const client = useSuiClient();
 
-  const onSplit = () => {
+  const onSplit = async () => {
     try {
       const id = coinId.trim();
       if (!id) throw new Error('Enter a coin object ID to split.');
@@ -26,7 +27,13 @@ export function SplitCoinsPanel() {
 
       const tx = new Transaction();
       const inputs = parts.map((n) => tx.pure.u64(n));
-      const splitRes = tx.splitCoins(tx.object(id), inputs);
+
+      // Fetch object to check type
+      const obj = await client.getObject({ id, options: { showType: true } });
+      const type = obj.data?.type || '';
+      const isSui = type.includes('0x2::sui::SUI');
+
+      const splitRes = tx.splitCoins(isSui ? tx.gas : tx.object(id), inputs);
       
       // splitRes contains multiple results (one per split amount). 
       // We must construct an array of references to each individual result.
@@ -39,7 +46,7 @@ export function SplitCoinsPanel() {
         throw new Error('Wallet not connected');
       }
 
-      signAndExecute(
+      await signAndExecute(
         { transaction: tx },
         {
           onSuccess: (res) => {

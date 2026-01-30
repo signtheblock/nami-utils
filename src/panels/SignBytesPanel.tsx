@@ -118,7 +118,7 @@ export function SignBytesPanel({ enabled }: { enabled: boolean }) {
         {dryRunData && (
           <div style={{ border: '1px solid #e5e7eb', borderRadius: 8, overflow: 'hidden', fontSize: 13 }}>
              <div style={{ background: '#f8fafc', padding: '8px 12px', borderBottom: '1px solid #e5e7eb', fontWeight: 600, color: '#334155' }}>Transaction Preview</div>
-             <div style={{ padding: 12, display: 'grid', gap: 16 }}>
+             <div style={{ padding: 12, display: 'grid', gap: 16, maxHeight: 400, overflowY: 'auto' }}>
                 
                 {/* Outflow */}
                 <div style={{ display: 'grid', gap: 4 }}>
@@ -209,7 +209,7 @@ export function SignBytesPanel({ enabled }: { enabled: boolean }) {
         {txDetails && (
           <div style={{ border: '1px solid #e5e7eb', borderRadius: 8, overflow: 'hidden', fontSize: 13 }}>
             <div style={{ background: '#f8fafc', padding: '8px 12px', borderBottom: '1px solid #e5e7eb', fontWeight: 600, color: '#334155' }}>Transaction details</div>
-            <div style={{ padding: 12, display: 'grid', gap: 12 }}>
+            <div style={{ padding: 12, display: 'grid', gap: 12, maxHeight: 400, overflowY: 'auto' }}>
               
               <div>
                 <div style={{ fontWeight: 600, color: '#475569', marginBottom: 8 }}>Inputs</div>
@@ -273,14 +273,40 @@ function parseObjectType(type: string): { pkg: string; mod: string; name: string
   }
 }
 
+function decodePureInput(b64: string): { type: string; value: string } {
+  try {
+    const bytes = fromB64(b64);
+    if (bytes.length === 32) {
+      return { type: 'address', value: `0x${toHex(bytes)}` };
+    }
+    if (bytes.length === 8) {
+      const view = new DataView(bytes.buffer);
+      return { type: 'u64', value: view.getBigUint64(0, true).toString() };
+    }
+    if (bytes.length === 1) {
+      return { type: 'u8', value: bytes[0].toString() };
+    }
+    return { type: 'vector<u8>', value: `0x${toHex(bytes)}` };
+  } catch {
+    return { type: 'unknown', value: b64 };
+  }
+}
+
+function toHex(bytes: Uint8Array): string {
+  return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
 function InputDetail({ input }: { input: any }) {
   if (input.Pure) {
-    // Pure inputs are usually raw bytes in 'bytes' field
     const val = input.Pure.bytes ? input.Pure.bytes : input.Pure;
+    // val is base64 string
+    const decoded = typeof val === 'string' ? decodePureInput(val) : { type: 'unknown', value: String(val) };
+    
     return (
       <div style={{ display: 'grid', gap: 2, fontSize: 12 }}>
         <Row label="type" value="pure" />
-        <Row label="value" value={String(val).substring(0, 32) + (String(val).length > 32 ? '…' : '')} />
+        <Row label="valueType" value={decoded.type} />
+        <Row label="value" value={decoded.value} />
       </div>
     );
   }

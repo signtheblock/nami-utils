@@ -1,40 +1,69 @@
 import React, { useState, useEffect } from 'react';
-import { useSignTransaction, useSignAndExecuteTransaction, useSuiClientContext } from '@mysten/dapp-kit';
+import { useSignTransaction, useSignAndExecuteTransaction, useSuiClientContext, useSuiClient } from '@mysten/dapp-kit';
 import { Transaction } from '@mysten/sui/transactions';
-import { fromB64 } from '@mysten/sui/utils';
+import { fromB64, toB64 } from '@mysten/sui/utils';
 import { useToast } from '../toast';
-import { buildSuiVisionTxUrl } from '../lib/utils';
-import { KeyValueRow, btnGray, btnBlue } from '../components/common/Shared';
+import { buildSuiVisionTxUrl, formatUnits } from '../lib/utils';
+import { KeyValueRow, btnGray, btnBlue, CopyButton } from '../components/common/Shared';
 
 export function SignBytesPanel({ enabled }: { enabled: boolean }) {
   const [bytesB64, setBytesB64] = useState('');
   const [result, setResult] = useState<{ bytes?: string; signature?: string; digest?: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [txDetails, setTxDetails] = useState<{ sender?: string; gasBudget?: string; inputs?: number; commands?: number } | null>(null);
-  
+  const [txDetails, setTxDetails] = useState<any | null>(null);
+  const [dryRunData, setDryRunData] = useState<any | null>(null);
+  const [dryRunLoading, setDryRunLoading] = useState(false);
+  const [dryRunError, setDryRunError] = useState<string | null>(null);
+
+  const client = useSuiClient();
   const { mutateAsync: signTx, isPending: signing } = useSignTransaction();
   const { mutateAsync: signAndExecute, isPending: executing } = useSignAndExecuteTransaction();
   const toast = useToast();
   const { network } = useSuiClientContext();
 
+  const clearTxBytes = () => {
+    setBytesB64('');
+    setResult(null);
+    setError(null);
+    setTxDetails(null);
+    setDryRunData(null);
+    setDryRunError(null);
+  };
+
   useEffect(() => {
     if (!bytesB64.trim()) {
       setTxDetails(null);
+      setDryRunData(null);
+      setDryRunError(null);
       return;
     }
-    try {
-      const tx = Transaction.from(fromB64(bytesB64.trim()));
-      const data = tx.getData();
-      setTxDetails({
-        sender: data.sender ?? undefined,
-        gasBudget: data.gasData.budget ? String(data.gasData.budget) : undefined,
-        inputs: data.inputs.length,
-        commands: data.commands.length
-      });
-    } catch {
-      setTxDetails(null);
-    }
-  }, [bytesB64]);
+
+    const run = async () => {
+      setDryRunLoading(true);
+      setDryRunError(null);
+      try {
+        const bytes = fromB64(bytesB64.trim());
+        const tx = Transaction.from(bytes);
+        setTxDetails(tx.getData());
+
+        const dryRunRes = await client.dryRunTransactionBlock({ transactionBlock: bytes });
+        setDryRunData(dryRunRes);
+      } catch (e: any) {
+        let msg = e?.message ?? String(e);
+        if (msg.includes('Could not find the referenced object')) {
+          msg += ' Ensure you are on the correct network (Mainnet/Testnet/Devnet) matching these bytes.';
+        }
+        setDryRunError(msg);
+        setTxDetails(null);
+        setDryRunData(null);
+      } finally {
+        setDryRunLoading(false);
+      }
+    };
+    
+    const t = setTimeout(run, 500); // Debounce
+    return () => clearTimeout(t);
+  }, [bytesB64, client]);
 
   const doSign = async () => {
     setError(null);
@@ -74,25 +103,133 @@ export function SignBytesPanel({ enabled }: { enabled: boolean }) {
   return (
     <div style={{ border: '1px solid #eee', borderRadius: 8, overflow: 'hidden' }}>
       <div style={{ padding: '10px 12px', background: '#fafafa', borderBottom: '1px solid #eee', fontWeight: 600 }}>Sign Transaction Bytes</div>
-      <div style={{ padding: 12, display: 'grid', gap: 8 }}>
+      <div style={{ padding: 12, display: 'grid', gap: 12 }}>
         <textarea
-          style={{ width: '100%', minHeight: 120, padding: 8, borderRadius: 6, border: '1px solid #ddd', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}
+          style={{ width: '100%', minHeight: 100, padding: 8, borderRadius: 6, border: '1px solid #ddd', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}
           placeholder="Paste base64 transaction bytes here"
           value={bytesB64}
           onChange={(e) => setBytesB64(e.target.value)}
           disabled={!enabled || signing || executing}
         />
-        
+
+        {dryRunLoading && <div style={{ color: '#666', fontStyle: 'italic' }}>Simulating transaction...</div>}
+        {dryRunError && <div style={{ color: 'crimson', fontSize: 13 }}>Invalid bytes or simulation failed: {dryRunError}</div>}
+
+        {dryRunData && (
+          <div style={{ border: '1px solid #e5e7eb', borderRadius: 8, overflow: 'hidden', fontSize: 13 }}>
+             <div style={{ background: '#f8fafc', padding: '8px 12px', borderBottom: '1px solid #e5e7eb', fontWeight: 600, color: '#334155' }}>Transaction Preview</div>
+             <div style={{ padding: 12, display: 'grid', gap: 16 }}>
+                
+                {/* Outflow */}
+                <div style={{ display: 'grid', gap: 4 }}>
+                  <div style={{ fontWeight: 600, color: '#475569' }}>Potential coin outflow</div>
+                  {dryRunData.balanceChanges && dryRunData.balanceChanges.some((b: any) => BigInt(b.amount) < 0n) ? (
+                    dryRunData.balanceChanges.map((b: any, i: number) => {
+                      const amount = BigInt(b.amount);
+                      if (amount >= 0n) return null;
+                      const coinName = b.coinType.split('::').pop();
+                      return (
+                        <div key={i} style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px dashed #eee', paddingBottom: 2 }}>
+                          <span>{coinName}</span>
+                          <span style={{ color: '#dc2626' }}>{formatUnits(amount, 9)} {coinName}</span>
+                        </div>
+                      );
+                    })
+                  ) : (
+                    <div style={{ color: '#9ca3af' }}>No outflow detected.</div>
+                  )}
+                </div>
+
+                {/* Object Changes */}
+                {dryRunData.objectChanges && dryRunData.objectChanges.length > 0 && (
+                  <div style={{ display: 'grid', gap: 8 }}>
+                    <div style={{ fontWeight: 600, color: '#475569' }}>Object Changes</div>
+                    {dryRunData.objectChanges.map((o: any, i: number) => {
+                      if (o.type === 'published') return null;
+                      return (
+                         <div key={i} style={{ display: 'grid', gap: 6 }}>
+                           <div style={{ fontWeight: 600, fontSize: 12, color: '#059669', textTransform: 'capitalize', borderBottom: '1px solid #f3f4f6', paddingBottom: 2 }}>{o.type}</div>
+                           <div style={{ display: 'grid', gap: 4, paddingLeft: 4 }}>
+                             <div style={{ display: 'grid', gap: 2 }}>
+                               <span style={{ color: '#64748b', fontSize: 11 }}>Object</span>
+                               <div style={{ fontFamily: 'monospace', wordBreak: 'break-all' }}>{o.objectId}</div>
+                             </div>
+                             {o.owner && (
+                               <div style={{ display: 'grid', gap: 2 }}>
+                                <span style={{ color: '#64748b', fontSize: 11 }}>Owner</span>
+                                <div style={{ fontFamily: 'monospace', wordBreak: 'break-all' }}>
+                                  {typeof o.owner === 'object' 
+                                    ? (o.owner.AddressOwner || o.owner.ObjectOwner || o.owner.Shared?.initial_shared_version || JSON.stringify(o.owner))
+                                    : o.owner}
+                                </div>
+                               </div>
+                             )}
+                           </div>
+                         </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Fees */}
+                {dryRunData.effects && (
+                  <div style={{ display: 'grid', gap: 4 }}>
+                    <div style={{ fontWeight: 600, color: '#475569' }}>Estimated fees</div>
+                    <div style={{ display: 'grid', gap: 2 }}>
+                      <div style={{ fontFamily: 'monospace', color: '#64748b', fontSize: 11 }}>
+                        {dryRunData.effects.gasObject.owner.AddressOwner || dryRunData.effects.gasObject.owner}
+                      </div>
+                      <div style={{ fontWeight: 500 }}>
+                        {formatUnits(BigInt(dryRunData.effects.gasUsed.computationCost) + BigInt(dryRunData.effects.gasUsed.storageCost) - BigInt(dryRunData.effects.gasUsed.storageRebate), 9)} SUI
+                      </div>
+                    </div>
+                  </div>
+                )}
+             </div>
+          </div>
+        )}
+
         {txDetails && (
-          <div style={{ background: '#f8fafc', padding: 10, borderRadius: 6, fontSize: 13, border: '1px solid #e2e8f0', display: 'grid', gap: 4 }}>
-            <div style={{ fontWeight: 600, color: '#475569', marginBottom: 2 }}>Transaction Preview</div>
-            {txDetails.sender && <div><span style={{ color: '#64748b' }}>Sender:</span> <code style={{ fontSize: 12 }}>{txDetails.sender}</code></div>}
-            {txDetails.gasBudget && <div><span style={{ color: '#64748b' }}>Gas Budget:</span> {txDetails.gasBudget}</div>}
-            <div><span style={{ color: '#64748b' }}>Inputs:</span> {txDetails.inputs} • <span style={{ color: '#64748b' }}>Commands:</span> {txDetails.commands}</div>
+          <div style={{ border: '1px solid #e5e7eb', borderRadius: 8, overflow: 'hidden', fontSize: 13 }}>
+            <div style={{ background: '#f8fafc', padding: '8px 12px', borderBottom: '1px solid #e5e7eb', fontWeight: 600, color: '#334155' }}>Transaction details</div>
+            <div style={{ padding: 12, display: 'grid', gap: 12 }}>
+              
+              <div>
+                <div style={{ fontWeight: 600, color: '#475569', marginBottom: 8 }}>Inputs</div>
+                <div style={{ display: 'grid', gap: 12 }}>
+                  {txDetails.inputs.map((input: any, i: number) => (
+                    <div key={i} style={{ display: 'grid', gap: 4 }}>
+                      <div style={{ fontWeight: 600, color: '#334155', fontSize: 12 }}>Input {i}</div>
+                      <InputDetail input={input} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <div style={{ fontWeight: 600, color: '#475569', marginBottom: 8 }}>Transactions</div>
+                <div style={{ display: 'grid', gap: 6 }}>
+                  {txDetails.commands.map((cmd: any, i: number) => {
+                    const kind = Object.keys(cmd).find(k => k !== '$kind');
+                    return (
+                      <div key={i} style={{ background: '#f9fafb', padding: '6px 10px', borderRadius: 6, fontFamily: 'monospace', fontSize: 11, border: '1px solid #f3f4f6' }}>
+                        <span style={{ color: '#2563eb', fontWeight: 600 }}>{kind}</span>
+                        <div style={{ color: '#64748b', marginTop: 2, overflowX: 'auto' }}>{JSON.stringify(cmd[kind!])}</div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div style={{ color: '#6b7280', fontSize: 12, borderTop: '1px solid #f3f4f6', paddingTop: 12, lineHeight: '1.4' }}>
+                By approving this transaction, you are giving permission to transfer objects you own to the connected app.
+              </div>
+            </div>
           </div>
         )}
 
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+          <button onClick={clearTxBytes} style={btnGray}>Clear</button>
           <button onClick={doSign} disabled={!enabled || signing || executing} style={btnGray}>{signing ? 'Signing…' : 'Sign only'}</button>
           <button onClick={doSignExecute} disabled={!enabled || signing || executing} style={btnBlue}>{executing ? 'Submitting…' : 'Sign + execute'}</button>
         </div>
@@ -107,4 +244,58 @@ export function SignBytesPanel({ enabled }: { enabled: boolean }) {
       </div>
     </div>
   );
+}
+
+function InputDetail({ input }: { input: any }) {
+  if (input.Pure) {
+    // Pure inputs are usually raw bytes in 'bytes' field
+    const val = input.Pure.bytes ? input.Pure.bytes : input.Pure;
+    return (
+      <div style={{ display: 'grid', gap: 2, fontSize: 12 }}>
+        <Row label="type" value="pure" />
+        <Row label="value" value={String(val).substring(0, 32) + (String(val).length > 32 ? '…' : '')} />
+      </div>
+    );
+  }
+  if (input.Object) {
+    const obj = input.Object;
+    if (obj.ImmOrOwnedObject) {
+       return (
+         <div style={{ display: 'grid', gap: 2, fontSize: 12 }}>
+            <Row label="type" value="object" />
+            <Row label="objectType" value="immOrOwnedObject" />
+            <Row label="objectId" value={obj.ImmOrOwnedObject.objectId} />
+            <Row label="version" value={String(obj.ImmOrOwnedObject.version)} />
+            <Row label="digest" value={obj.ImmOrOwnedObject.digest} />
+         </div>
+       );
+    }
+    if (obj.SharedObject) {
+       return (
+         <div style={{ display: 'grid', gap: 2, fontSize: 12 }}>
+            <Row label="type" value="object" />
+            <Row label="objectType" value="sharedObject" />
+            <Row label="objectId" value={obj.SharedObject.objectId} />
+            <Row label="initialSharedVersion" value={String(obj.SharedObject.initialSharedVersion)} />
+            <Row label="mutable" value={String(obj.SharedObject.mutable)} />
+         </div>
+       );
+    }
+  }
+  // Fallback
+  return <div style={{ fontSize: 12, fontFamily: 'monospace' }}>{JSON.stringify(input)}</div>;
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: '100px 1fr', gap: 8 }}>
+      <div style={{ color: '#64748b' }}>{label}</div>
+      <div style={{ fontFamily: 'monospace', wordBreak: 'break-all' }}>{value}</div>
+    </div>
+  );
+}
+
+function shorten(str: string) {
+  if (!str || str.length < 12) return str;
+  return `${str.slice(0, 6)}…${str.slice(-4)}`;
 }

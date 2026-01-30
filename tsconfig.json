@@ -8,6 +8,7 @@
     "strict": true,
     "baseUrl": ".",
     "skipLibCheck": true,
+    "noEmit": true,
     "types": ["vitest/globals", "vite/client"]
   },
   "include": ["src"]

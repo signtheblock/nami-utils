@@ -11,8 +11,8 @@ describe('formatUnits', () => {
 describe('buildSuiVisionTxUrl', () => {
   it('builds correct network URLs', () => {
     expect(buildSuiVisionTxUrl('0xabc', 'mainnet')).toBe('https://suivision.xyz/txblock/0xabc');
-    expect(buildSuiVisionTxUrl('0xabc', 'testnet')).toBe('https://suivision.xyz/txblock/0xabc?network=testnet');
-    expect(buildSuiVisionTxUrl('0xabc', 'devnet')).toBe('https://suivision.xyz/txblock/0xabc?network=devnet');
+    expect(buildSuiVisionTxUrl('0xabc', 'testnet')).toBe('https://testnet.suivision.xyz/txblock/0xabc');
+    expect(buildSuiVisionTxUrl('0xabc', 'devnet')).toBe('https://devnet.suivision.xyz/txblock/0xabc');
   });
 });
 

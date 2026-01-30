@@ -6,3 +6,4 @@ dist/
 
 ## Coverage artifacts
 coverage/
+tsconfig.tsbuildinfo

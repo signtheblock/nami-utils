@@ -32,9 +32,8 @@ export function formatUnits(amount: bigint, decimals: number): string {
 }
 
 export function buildSuiVisionTxUrl(digest: string, network: string) {
-  const base = `https://suivision.xyz/txblock/${digest}`;
-  if (network === 'testnet') return `${base}?network=testnet`;
-  if (network === 'devnet') return `${base}?network=devnet`;
-  return base;
+  if (network === 'testnet') return `https://testnet.suivision.xyz/txblock/${digest}`;
+  if (network === 'devnet') return `https://devnet.suivision.xyz/txblock/${digest}`;
+  return `https://suivision.xyz/txblock/${digest}`;
 }
 

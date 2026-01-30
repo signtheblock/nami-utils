@@ -207,7 +207,7 @@ describe('Interactive panels (connected)', () => {
     renderApp();
     fireEvent.click(screen.getByText('Split Coins'));
     fireEvent.change(screen.getByPlaceholderText('0x... coin object id'), { target: { value: '0x1' } });
-    fireEvent.change(screen.getByPlaceholderText('e.g. 1000,2000,3000'), { target: { value: '10,20' } });
+    fireEvent.change(screen.getByPlaceholderText('e.g. 100000000 (for 0.1 SUI)'), { target: { value: '10,20' } });
     fireEvent.click(screen.getByRole('button', { name: /^split$/i }));
 
     fireEvent.click(screen.getByText('Transfer Object'));

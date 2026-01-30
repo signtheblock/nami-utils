@@ -221,6 +221,9 @@ export function CombineMultiSigPanel() {
           <textarea
             style={{ ...inputStyle, minHeight: 80, width: '100%' }}
             placeholder='Paste the unsigned transaction bytes here...'
+            value={txBytes}
+            onChange={(e) => setTxBytes(e.target.value)}
+          />
         </Field>
 
         <div style={{ display: 'grid', gap: 8 }}>

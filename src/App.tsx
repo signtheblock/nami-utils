@@ -72,55 +72,66 @@ export function App() {
 
 function Main({ util }: { util: UtilTab }) {
   const account = useCurrentAccount();
-  if (util === 'sign') {
-    return (
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 16 }}>
-        <SignBytesPanel enabled={!!account} />
-        {!account && (
-          <InfoBox title="Connect Wallet" text="Connect a wallet to sign transaction bytes." />)
-        }
+
+  return (
+    <>
+      <div style={{ display: util === 'sign' ? 'block' : 'none' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 16 }}>
+          <SignBytesPanel enabled={!!account} />
+          {!account && (
+            <InfoBox title="Connect Wallet" text="Connect a wallet to sign transaction bytes." />
+          )}
+        </div>
       </div>
-    );
-  }
-  if (util === 'claim-swap') {
-    return !account ? (
-      <InfoBox title="Connect Wallet" text="Connect a wallet to claim and swap rewards." />
-    ) : (
-      <ClaimSwapRewardsPanel />
-    );
-  }
-  if (util === 'best-quote') {
-    return !account ? (
-      <InfoBox title="Connect Wallet" text="Connect a wallet to swap tokens with best quote." />
-    ) : (
-      <BestQuoteSwapPanel />
-    );
-  }
-  if (util === 'split') {
-    return !account ? (
-      <InfoBox title="Connect Wallet" text="Connect a wallet to split your coins." />
-    ) : (
-      <SplitCoinsPanel />
-    );
-  }
-  if (util === 'transfer') {
-    return !account ? (
-      <InfoBox title="Connect Wallet" text="Connect a wallet to transfer objects." />
-    ) : (
-      <TransferObjectPanel />
-    );
-  }
-  if (util === 'multisig-create') {
-    return <CreateMultiSigPanel />;
-  }
-  if (util === 'multisig-combine') {
-    return <CombineMultiSigPanel />;
-  }
-  // merge
-  return !account ? (
-    <InfoBox title="Connect Wallet" text="Connect a wallet to list and merge your coins." />
-  ) : (
-    <CoinGroups address={account.address} />
+
+      <div style={{ display: util === 'claim-swap' ? 'block' : 'none' }}>
+        {!account ? (
+          <InfoBox title="Connect Wallet" text="Connect a wallet to claim and swap rewards." />
+        ) : (
+          <ClaimSwapRewardsPanel />
+        )}
+      </div>
+
+      <div style={{ display: util === 'best-quote' ? 'block' : 'none' }}>
+        {!account ? (
+          <InfoBox title="Connect Wallet" text="Connect a wallet to swap tokens with best quote." />
+        ) : (
+          <BestQuoteSwapPanel />
+        )}
+      </div>
+
+      <div style={{ display: util === 'split' ? 'block' : 'none' }}>
+        {!account ? (
+          <InfoBox title="Connect Wallet" text="Connect a wallet to split your coins." />
+        ) : (
+          <SplitCoinsPanel />
+        )}
+      </div>
+
+      <div style={{ display: util === 'transfer' ? 'block' : 'none' }}>
+        {!account ? (
+          <InfoBox title="Connect Wallet" text="Connect a wallet to transfer objects." />
+        ) : (
+          <TransferObjectPanel />
+        )}
+      </div>
+
+      <div style={{ display: util === 'multisig-create' ? 'block' : 'none' }}>
+        <CreateMultiSigPanel />
+      </div>
+
+      <div style={{ display: util === 'multisig-combine' ? 'block' : 'none' }}>
+        <CombineMultiSigPanel />
+      </div>
+
+      <div style={{ display: util === 'merge' ? 'block' : 'none' }}>
+        {!account ? (
+          <InfoBox title="Connect Wallet" text="Connect a wallet to list and merge your coins." />
+        ) : (
+          <CoinGroups address={account.address} />
+        )}
+      </div>
+    </>
   );
 }
 

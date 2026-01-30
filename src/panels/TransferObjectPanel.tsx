@@ -95,12 +95,12 @@ export function TransferObjectPanel() {
           <input style={inputStyle} placeholder="0x... recipient" value={recipient} onChange={(e) => setRecipient(e.target.value)} />
         </Field>
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-          <button onClick={onGetBytes} disabled={isPending || gettingBytes} style={btnGray}>{gettingBytes ? 'Building…' : 'Get Bytes'}</button>
+          <button onClick={onGetBytes} disabled={isPending || gettingBytes} style={btnGray}>{gettingBytes ? 'Building…' : 'Get Unsigned Tx Bytes'}</button>
           <button onClick={onTransfer} disabled={isPending || gettingBytes} style={btnBlue}>{isPending ? 'Submitting…' : 'Transfer'}</button>
         </div>
         {bytes && (
           <div style={{ marginTop: 8 }}>
-            <div style={{ fontSize: 12, color: '#6b7280', marginBottom: 4 }}>Transaction Bytes (Base64)</div>
+            <div style={{ fontSize: 12, color: '#6b7280', marginBottom: 4 }}>Unsigned Transaction Bytes (Base64)</div>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', background: '#f9fafb', padding: 8, borderRadius: 6, border: '1px solid #e5e7eb' }}>
               <div style={{ flex: 1, fontFamily: 'monospace', fontSize: 12, wordBreak: 'break-all', maxHeight: 100, overflowY: 'auto' }}>
                 {bytes}

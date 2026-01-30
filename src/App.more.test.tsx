@@ -196,13 +196,13 @@ describe('Interactive panels (connected)', () => {
     fireEvent.click(screen.getByRole('button', { name: /^transfer$/i }));
   });
 
-  it('transfer panel can get bytes', async () => {
+  it('transfer panel can get unsigned tx bytes', async () => {
     renderApp();
     fireEvent.click(screen.getByRole('button', { name: 'Transfer Object' }));
     fireEvent.change(screen.getByPlaceholderText('0x... object id'), { target: { value: '0xobj' } });
     fireEvent.change(screen.getByPlaceholderText('0x... recipient'), { target: { value: '0xrec' } });
     
-    fireEvent.click(screen.getByRole('button', { name: /Get Bytes/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Get Unsigned Tx Bytes/i }));
     
     await waitFor(() => expect(mockToastSuccess).toHaveBeenCalled());
     expect(mockToastError).not.toHaveBeenCalled();

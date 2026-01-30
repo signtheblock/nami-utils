@@ -29,8 +29,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const show = useCallback((message: string, kind: ToastKind = 'info', opts?: { duration?: number; link?: ToastLink }) => {
     const id = idRef.current++;
     setToasts((t) => [...t, { id, kind, message, link: opts?.link }]);
-    if (opts?.duration && opts.duration > 0) {
-      window.setTimeout(() => remove(id), opts.duration);
+    const duration = opts?.duration ?? 5000;
+    if (duration > 0) {
+      window.setTimeout(() => remove(id), duration);
     }
   }, [remove]);
 
@@ -72,7 +73,7 @@ function ToastContainer({ toasts, onClose }: { toasts: Toast[]; onClose: (id: nu
 const containerStyle: React.CSSProperties = {
   position: 'fixed',
   bottom: 16,
-  right: 16,
+  left: 16,
   display: 'flex',
   flexDirection: 'column-reverse',
   gap: 8,

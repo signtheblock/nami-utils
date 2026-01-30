@@ -56,7 +56,13 @@ async function fetchAllCoins(client: SuiClient, address: string): Promise<Coin[]
   let cursor: string | null = null;
   for (;;) {
     const res = await client.getAllCoins({ owner: address, cursor, limit: 1000 });
-    out.push(...res.data.map((c) => ({ coinType: c.coinType, coinObjectId: c.coinObjectId, balance: c.balance })));
+    out.push(...res.data.map((c) => ({ 
+      coinType: c.coinType, 
+      coinObjectId: c.coinObjectId, 
+      balance: c.balance,
+      version: c.version,
+      digest: c.digest
+    })));
     if (!res.hasNextPage) break;
     cursor = res.nextCursor ?? null;
   }
@@ -82,7 +88,14 @@ function CoinRow({ group, onMerged }: { group: CoinGroup; onMerged: () => void }
     if (sources.length === 0) return;
 
     const tx = new Transaction();
-    tx.mergeCoins(tx.object(target.coinObjectId), sources.map((id) => tx.object(id)));
+    if (group.coinType === '0x2::sui::SUI') {
+      // For SUI, we merge into the gas coin itself.
+      // This avoids the "No valid gas coins found" error because the SDK can 
+      // pick a gas coin (like the largest one) that isn't explicitly used as an input.
+      tx.mergeCoins(tx.gas, sources.map((id) => tx.object(id)));
+    } else {
+      tx.mergeCoins(tx.object(target.coinObjectId), sources.map((id) => tx.object(id)));
+    }
 
     signAndExecute(
       { transaction: tx },

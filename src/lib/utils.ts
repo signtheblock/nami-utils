@@ -1,4 +1,10 @@
-export type Coin = { coinType: string; coinObjectId: string; balance: string };
+export type Coin = { 
+  coinType: string; 
+  coinObjectId: string; 
+  balance: string;
+  version?: string;
+  digest?: string;
+};
 export type CoinGroup = { coinType: string; count: number; total: bigint; coins: Coin[] };
 
 export function groupCoins(coins: Coin[]): CoinGroup[] {

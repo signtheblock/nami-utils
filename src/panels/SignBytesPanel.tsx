@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useSignTransaction, useSignAndExecuteTransaction, useSuiClientContext } from '@mysten/dapp-kit';
+import { Transaction } from '@mysten/sui/transactions';
+import { fromB64 } from '@mysten/sui/utils';
 import { useToast } from '../toast';
 import { buildSuiVisionTxUrl } from '../lib/utils';
 import { KeyValueRow, btnGray, btnBlue } from '../components/common/Shared';
@@ -8,10 +10,31 @@ export function SignBytesPanel({ enabled }: { enabled: boolean }) {
   const [bytesB64, setBytesB64] = useState('');
   const [result, setResult] = useState<{ bytes?: string; signature?: string; digest?: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [txDetails, setTxDetails] = useState<{ sender?: string; gasBudget?: string; inputs?: number; commands?: number } | null>(null);
+  
   const { mutateAsync: signTx, isPending: signing } = useSignTransaction();
   const { mutateAsync: signAndExecute, isPending: executing } = useSignAndExecuteTransaction();
   const toast = useToast();
   const { network } = useSuiClientContext();
+
+  useEffect(() => {
+    if (!bytesB64.trim()) {
+      setTxDetails(null);
+      return;
+    }
+    try {
+      const tx = Transaction.from(fromB64(bytesB64.trim()));
+      const data = tx.getData();
+      setTxDetails({
+        sender: data.sender ?? undefined,
+        gasBudget: data.gasData.budget ? String(data.gasData.budget) : undefined,
+        inputs: data.inputs.length,
+        commands: data.commands.length
+      });
+    } catch {
+      setTxDetails(null);
+    }
+  }, [bytesB64]);
 
   const doSign = async () => {
     setError(null);
@@ -59,6 +82,16 @@ export function SignBytesPanel({ enabled }: { enabled: boolean }) {
           onChange={(e) => setBytesB64(e.target.value)}
           disabled={!enabled || signing || executing}
         />
+        
+        {txDetails && (
+          <div style={{ background: '#f8fafc', padding: 10, borderRadius: 6, fontSize: 13, border: '1px solid #e2e8f0', display: 'grid', gap: 4 }}>
+            <div style={{ fontWeight: 600, color: '#475569', marginBottom: 2 }}>Transaction Preview</div>
+            {txDetails.sender && <div><span style={{ color: '#64748b' }}>Sender:</span> <code style={{ fontSize: 12 }}>{txDetails.sender}</code></div>}
+            {txDetails.gasBudget && <div><span style={{ color: '#64748b' }}>Gas Budget:</span> {txDetails.gasBudget}</div>}
+            <div><span style={{ color: '#64748b' }}>Inputs:</span> {txDetails.inputs} • <span style={{ color: '#64748b' }}>Commands:</span> {txDetails.commands}</div>
+          </div>
+        )}
+
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           <button onClick={doSign} disabled={!enabled || signing || executing} style={btnGray}>{signing ? 'Signing…' : 'Sign only'}</button>
           <button onClick={doSignExecute} disabled={!enabled || signing || executing} style={btnBlue}>{executing ? 'Submitting…' : 'Sign + execute'}</button>

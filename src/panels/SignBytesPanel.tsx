@@ -146,10 +146,27 @@ export function SignBytesPanel({ enabled }: { enabled: boolean }) {
                     <div style={{ fontWeight: 600, color: '#475569' }}>Object Changes</div>
                     {dryRunData.objectChanges.map((o: any, i: number) => {
                       if (o.type === 'published') return null;
+                      const typeInfo = o.objectType ? parseObjectType(o.objectType) : null;
                       return (
                          <div key={i} style={{ display: 'grid', gap: 6 }}>
                            <div style={{ fontWeight: 600, fontSize: 12, color: '#059669', textTransform: 'capitalize', borderBottom: '1px solid #f3f4f6', paddingBottom: 2 }}>{o.type}</div>
                            <div style={{ display: 'grid', gap: 4, paddingLeft: 4 }}>
+                             {typeInfo && (
+                               <div style={{ display: 'grid', gap: 4, marginBottom: 4 }}>
+                                 <div style={{ display: 'grid', gap: 2 }}>
+                                   <span style={{ color: '#64748b', fontSize: 11 }}>Package</span>
+                                   <div style={{ fontFamily: 'monospace', wordBreak: 'break-all' }}>{shorten(typeInfo.pkg)}</div>
+                                 </div>
+                                 <div style={{ display: 'grid', gap: 2 }}>
+                                   <span style={{ color: '#64748b', fontSize: 11 }}>Module</span>
+                                   <div style={{ fontFamily: 'monospace', wordBreak: 'break-all' }}>{typeInfo.mod}</div>
+                                 </div>
+                                 <div style={{ display: 'grid', gap: 2 }}>
+                                   <span style={{ color: '#64748b', fontSize: 11 }}>Type</span>
+                                   <div style={{ fontFamily: 'monospace', wordBreak: 'break-all' }}>{typeInfo.name}</div>
+                                 </div>
+                               </div>
+                             )}
                              <div style={{ display: 'grid', gap: 2 }}>
                                <span style={{ color: '#64748b', fontSize: 11 }}>Object</span>
                                <div style={{ fontFamily: 'monospace', wordBreak: 'break-all' }}>{o.objectId}</div>
@@ -244,6 +261,16 @@ export function SignBytesPanel({ enabled }: { enabled: boolean }) {
       </div>
     </div>
   );
+}
+
+function parseObjectType(type: string): { pkg: string; mod: string; name: string } | null {
+  try {
+    const parts = type.split('::');
+    if (parts.length < 3) return null;
+    return { pkg: parts[0], mod: parts[1], name: parts.slice(2).join('::') };
+  } catch {
+    return null;
+  }
 }
 
 function InputDetail({ input }: { input: any }) {

@@ -26,10 +26,15 @@ export function SplitCoinsPanel() {
 
       const tx = new Transaction();
       const inputs = parts.map((n) => tx.pure.u64(n));
-      const [splitCoins] = tx.splitCoins(tx.object(id), inputs);
+      const splitRes = tx.splitCoins(tx.object(id), inputs);
+      
+      // splitRes contains multiple results (one per split amount). 
+      // We must construct an array of references to each individual result.
+      const coinsToTransfer = parts.map((_, i) => splitRes[i]);
+
       // Transfer the new split coins to the sender
       if (account?.address) {
-        tx.transferObjects([splitCoins], tx.pure.address(account.address));
+        tx.transferObjects(coinsToTransfer, tx.pure.address(account.address));
       } else {
         throw new Error('Wallet not connected');
       }

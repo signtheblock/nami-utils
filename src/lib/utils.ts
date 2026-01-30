@@ -37,3 +37,8 @@ export function buildSuiVisionTxUrl(digest: string, network: string) {
   return `https://suivision.xyz/txblock/${digest}`;
 }
 
+export function shorten(str: string) {
+  if (!str || str.length < 12) return str;
+  return `${str.slice(0, 6)}…${str.slice(-4)}`;
+}
+

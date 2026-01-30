@@ -29,8 +29,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const show = useCallback((message: string, kind: ToastKind = 'info', opts?: { duration?: number; link?: ToastLink }) => {
     const id = idRef.current++;
     setToasts((t) => [...t, { id, kind, message, link: opts?.link }]);
-    const duration = opts?.duration ?? 4200;
-    window.setTimeout(() => remove(id), duration);
+    if (opts?.duration && opts.duration > 0) {
+      window.setTimeout(() => remove(id), opts.duration);
+    }
   }, [remove]);
 
   const value = useMemo<ToastContextValue>(() => ({
@@ -53,7 +54,7 @@ function ToastContainer({ toasts, onClose }: { toasts: Toast[]; onClose: (id: nu
     <div style={containerStyle}>
       {toasts.map((t) => (
         <div key={t.id} style={{ ...toastStyle, ...(t.kind === 'success' ? toastSuccess : t.kind === 'error' ? toastError : toastInfo) }}>
-          <div style={{ flex: 1 }}>
+          <div style={{ flex: 1, wordBreak: 'break-word' }}>
             <div style={{ marginBottom: t.link ? 4 : 0 }}>{t.message}</div>
             {t.link && (
               <a href={t.link.href} target={t.link.target ?? '_blank'} rel="noreferrer" style={linkStyle}>

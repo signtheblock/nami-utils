@@ -18,28 +18,25 @@ export function Header({ rpcUrl, onRpcChange }: { rpcUrl: string; onRpcChange: (
     selectNetwork(name);
   };
 
-  const pkBase64 = account?.publicKey ? toB64(account.publicKey as Uint8Array) : null;
+  const isMainnet = rpcUrl === MAINNET_URL;
+  const isTestnet = rpcUrl === TESTNET_URL;
+  const isDevnet = rpcUrl === DEVNET_URL;
+
+  const btnActive: React.CSSProperties = { ...btnSmall, background: '#2563eb', color: '#fff', border: '1px solid #1d4ed8', fontWeight: 600 };
 
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, justifyContent: 'space-between', marginBottom: 16 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <h1 style={{ fontSize: 22, margin: 0 }}>Nami Utils</h1>
-        {pkBase64 && (
-          <div style={{ background: '#f0fdf4', padding: '4px 8px', borderRadius: 6, border: '1px solid #dcfce7', fontSize: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
-            <span style={{ color: '#166534', fontWeight: 600 }}>Your PK:</span>
-            <code style={{ fontSize: 11 }}>{pkBase64}</code>
-            <CopyButton text={pkBase64} />
-          </div>
-        )}
-      </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <div style={{ display: 'flex', gap: 6 }}>
-          <button onClick={() => setNet('mainnet', MAINNET_URL)} style={btnSmall}>Mainnet</button>
-          <button onClick={() => setNet('testnet', TESTNET_URL)} style={btnSmall}>Testnet</button>
-          <button onClick={() => setNet('devnet', DEVNET_URL)} style={btnSmall}>Devnet</button>
+    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16, justifyContent: 'space-between', marginBottom: 24, paddingBottom: 16, borderBottom: '1px solid #eee' }}>
+      <h1 style={{ fontSize: 24, margin: 0 }}>Nami Utils</h1>
+      
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1, justifyContent: 'flex-end' }}>
+        <div style={{ display: 'flex', gap: 4, background: '#f8fafc', padding: 4, borderRadius: 8, border: '1px solid #e2e8f0' }}>
+          <button onClick={() => setNet('mainnet', MAINNET_URL)} style={isMainnet ? btnActive : btnSmall}>Mainnet</button>
+          <button onClick={() => setNet('testnet', TESTNET_URL)} style={isTestnet ? btnActive : btnSmall}>Testnet</button>
+          <button onClick={() => setNet('devnet', DEVNET_URL)} style={isDevnet ? btnActive : btnSmall}>Devnet</button>
         </div>
+        
         <input
-          style={{ padding: 8, minWidth: 360, border: '1px solid #ddd', borderRadius: 6 }}
+          style={{ padding: '8px 12px', minWidth: 320, border: '1px solid #e2e8f0', borderRadius: 8, fontSize: 14 }}
           value={rpcUrl}
           onChange={(e) => {
             const v = e.target.value;
@@ -51,7 +48,10 @@ export function Header({ rpcUrl, onRpcChange }: { rpcUrl: string; onRpcChange: (
           }}
           placeholder="RPC URL"
         />
-        <ConnectButton />
+        
+        <div style={{ marginLeft: 8 }}>
+          <ConnectButton />
+        </div>
       </div>
     </div>
   );

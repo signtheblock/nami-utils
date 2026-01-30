@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useSuiClient } from '@mysten/dapp-kit';
 import { useQuery } from '@tanstack/react-query';
+import { shorten } from '../../lib/utils';
 
 export function InfoBox({ title, text }: { title: string; text: string }) {
   return (
@@ -60,6 +61,24 @@ export function useCoinMetadata(coinType: string) {
     },
     staleTime: 5 * 60 * 1000,
   });
+}
+
+export function AddressRow({ label, value }: { label: string; value: string }) {
+  const isAddress = typeof value === 'string' && value.startsWith('0x') && value.length > 12;
+  
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: '80px 1fr', gap: 4, alignItems: 'center' }}>
+      <div style={{ color: '#64748b' }}>{label}</div>
+      {isAddress ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: '#f1f5f9', padding: '2px 6px', borderRadius: 4, width: 'fit-content' }}>
+          <div style={{ fontFamily: 'monospace' }}>{shorten(value)}</div>
+          <CopyButton text={value} />
+        </div>
+      ) : (
+        <div style={{ fontFamily: 'monospace', wordBreak: 'break-all' }}>{value}</div>
+      )}
+    </div>
+  );
 }
 
 // Styles

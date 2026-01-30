@@ -1,13 +1,19 @@
 import React from 'react';
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { act } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { App } from './App';
+
+const { mockToastSuccess, mockToastError } = vi.hoisted(() => ({
+  mockToastSuccess: vi.fn(),
+  mockToastError: vi.fn(),
+}));
+
 // Silence toast timers and state updates for tests in this file
 vi.mock('./toast', () => ({
   ToastProvider: ({ children }: any) => <>{children}</>,
-  useToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }),
+  useToast: () => ({ success: mockToastSuccess, error: mockToastError, info: vi.fn() }),
 }));
 
 let mockAccount: any = null;
@@ -27,6 +33,7 @@ vi.mock('@mysten/dapp-kit', () => ({
     getAllCoins: async () => ({ data: mockCoins, hasNextPage: false }),
     getCoinMetadata: async () => ({ decimals: 6 }),
     waitForTransaction: async () => ({}),
+    getObject: async () => ({ data: { owner: { AddressOwner: '0xabc' } } }),
   }),
   useSuiClientContext: () => ({ selectNetwork: () => {}, network: 'mainnet' }),
   useSignTransaction: () => ({ mutateAsync: vi.fn(), isPending: false }),
@@ -51,13 +58,24 @@ vi.mock('@mysten/sui/client', () => ({
 
 vi.mock('@mysten/sui/transactions', () => ({
   Transaction: class {
-    pure = { u64: (n: any) => n, address: (a: any) => a };
+    pure: any;
+    constructor() {
+      this.pure = { u64: (n: any) => n, address: (a: any) => a };
+    }
     object(id: string) { return id; }
     mergeCoins() {}
     splitCoins() {}
     transferObjects() {}
     setGasBudget() {}
+    setSender() {}
+    async build() { return new Uint8Array([1, 2, 3]); }
   },
+}));
+
+vi.mock('@mysten/sui/utils', () => ({
+  toB64: () => 'AQID',
+  fromB64: () => new Uint8Array([]),
+  formatAddress: (a: string) => a,
 }));
 
 const renderApp = () => {
@@ -78,6 +96,8 @@ beforeEach(() => {
   cetusPoolsEmpty = false;
   signCalls = 0;
   window.location.hash = '';
+  mockToastSuccess.mockClear();
+  mockToastError.mockClear();
 });
 
 describe('App unauthenticated states', () => {
@@ -174,5 +194,18 @@ describe('Interactive panels (connected)', () => {
     fireEvent.change(screen.getByPlaceholderText('0x... object id'), { target: { value: '0xobj' } });
     fireEvent.change(screen.getByPlaceholderText('0x... recipient'), { target: { value: '0xrec' } });
     fireEvent.click(screen.getByRole('button', { name: /^transfer$/i }));
+  });
+
+  it('transfer panel can get bytes', async () => {
+    renderApp();
+    fireEvent.click(screen.getByRole('button', { name: 'Transfer Object' }));
+    fireEvent.change(screen.getByPlaceholderText('0x... object id'), { target: { value: '0xobj' } });
+    fireEvent.change(screen.getByPlaceholderText('0x... recipient'), { target: { value: '0xrec' } });
+    
+    fireEvent.click(screen.getByRole('button', { name: /Get Bytes/i }));
+    
+    await waitFor(() => expect(mockToastSuccess).toHaveBeenCalled());
+    expect(mockToastError).not.toHaveBeenCalled();
+    expect(screen.getByText('AQID')).toBeVisible();
   });
 });

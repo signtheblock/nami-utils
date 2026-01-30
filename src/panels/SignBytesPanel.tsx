@@ -117,69 +117,52 @@ export function SignBytesPanel({ enabled }: { enabled: boolean }) {
 
         {dryRunData && (
           <div style={{ border: '1px solid #e5e7eb', borderRadius: 8, overflow: 'hidden', fontSize: 13 }}>
-             <div style={{ background: '#f8fafc', padding: '8px 12px', borderBottom: '1px solid #e5e7eb', fontWeight: 600, color: '#334155' }}>Transaction Preview</div>
-             <div style={{ padding: 12, display: 'grid', gap: 16, maxHeight: 400, overflowY: 'auto' }}>
+             <div style={{ background: '#f8fafc', padding: '6px 10px', borderBottom: '1px solid #e5e7eb', fontWeight: 600, color: '#334155' }}>Transaction Preview</div>
+             <div style={{ padding: 8, display: 'grid', gap: 8, maxHeight: 400, overflowY: 'auto' }}>
                 
                 {/* Outflow */}
-                <div style={{ display: 'grid', gap: 4 }}>
-                  <div style={{ fontWeight: 600, color: '#475569' }}>Potential coin outflow</div>
+                <div style={{ display: 'grid', gap: 2 }}>
+                  <div style={{ fontWeight: 600, color: '#475569', fontSize: 12 }}>Potential coin outflow</div>
                   {dryRunData.balanceChanges && dryRunData.balanceChanges.some((b: any) => BigInt(b.amount) < 0n) ? (
                     dryRunData.balanceChanges.map((b: any, i: number) => {
                       const amount = BigInt(b.amount);
                       if (amount >= 0n) return null;
                       const coinName = b.coinType.split('::').pop();
                       return (
-                        <div key={i} style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px dashed #eee', paddingBottom: 2 }}>
+                        <div key={i} style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px dashed #eee', paddingBottom: 2, fontSize: 12 }}>
                           <span>{coinName}</span>
                           <span style={{ color: '#dc2626' }}>{formatUnits(amount, 9)} {coinName}</span>
                         </div>
                       );
                     })
                   ) : (
-                    <div style={{ color: '#9ca3af' }}>No outflow detected.</div>
+                    <div style={{ color: '#9ca3af', fontSize: 12 }}>No outflow detected.</div>
                   )}
                 </div>
 
                 {/* Object Changes */}
                 {dryRunData.objectChanges && dryRunData.objectChanges.length > 0 && (
-                  <div style={{ display: 'grid', gap: 8 }}>
-                    <div style={{ fontWeight: 600, color: '#475569' }}>Object Changes</div>
+                  <div style={{ display: 'grid', gap: 6 }}>
+                    <div style={{ fontWeight: 600, color: '#475569', fontSize: 12 }}>Object Changes</div>
                     {dryRunData.objectChanges.map((o: any, i: number) => {
                       if (o.type === 'published') return null;
                       const typeInfo = o.objectType ? parseObjectType(o.objectType) : null;
                       return (
-                         <div key={i} style={{ display: 'grid', gap: 6 }}>
-                           <div style={{ fontWeight: 600, fontSize: 12, color: '#059669', textTransform: 'capitalize', borderBottom: '1px solid #f3f4f6', paddingBottom: 2 }}>{o.type}</div>
-                           <div style={{ display: 'grid', gap: 4, paddingLeft: 4 }}>
+                         <div key={i} style={{ display: 'grid', gap: 4, background: '#fafafa', padding: 6, borderRadius: 4 }}>
+                           <div style={{ fontWeight: 600, fontSize: 11, color: '#059669', textTransform: 'capitalize', borderBottom: '1px solid #f3f4f6', paddingBottom: 2 }}>{o.type}</div>
+                           <div style={{ display: 'grid', gap: 2 }}>
                              {typeInfo && (
-                               <div style={{ display: 'grid', gap: 4, marginBottom: 4 }}>
-                                 <div style={{ display: 'grid', gap: 2 }}>
-                                   <span style={{ color: '#64748b', fontSize: 11 }}>Package</span>
-                                   <div style={{ fontFamily: 'monospace', wordBreak: 'break-all' }}>{shorten(typeInfo.pkg)}</div>
-                                 </div>
-                                 <div style={{ display: 'grid', gap: 2 }}>
-                                   <span style={{ color: '#64748b', fontSize: 11 }}>Module</span>
-                                   <div style={{ fontFamily: 'monospace', wordBreak: 'break-all' }}>{typeInfo.mod}</div>
-                                 </div>
-                                 <div style={{ display: 'grid', gap: 2 }}>
-                                   <span style={{ color: '#64748b', fontSize: 11 }}>Type</span>
-                                   <div style={{ fontFamily: 'monospace', wordBreak: 'break-all' }}>{typeInfo.name}</div>
-                                 </div>
+                               <div style={{ display: 'grid', gap: 1 }}>
+                                 <Row label="Package" value={shorten(typeInfo.pkg)} />
+                                 <Row label="Module" value={typeInfo.mod} />
+                                 <Row label="Type" value={typeInfo.name} />
                                </div>
                              )}
-                             <div style={{ display: 'grid', gap: 2 }}>
-                               <span style={{ color: '#64748b', fontSize: 11 }}>Object</span>
-                               <div style={{ fontFamily: 'monospace', wordBreak: 'break-all' }}>{o.objectId}</div>
-                             </div>
+                             <Row label="Object" value={o.objectId} />
                              {o.owner && (
-                               <div style={{ display: 'grid', gap: 2 }}>
-                                <span style={{ color: '#64748b', fontSize: 11 }}>Owner</span>
-                                <div style={{ fontFamily: 'monospace', wordBreak: 'break-all' }}>
-                                  {typeof o.owner === 'object' 
+                               <Row label="Owner" value={typeof o.owner === 'object' 
                                     ? (o.owner.AddressOwner || o.owner.ObjectOwner || o.owner.Shared?.initial_shared_version || JSON.stringify(o.owner))
-                                    : o.owner}
-                                </div>
-                               </div>
+                                    : o.owner} />
                              )}
                            </div>
                          </div>
@@ -190,13 +173,13 @@ export function SignBytesPanel({ enabled }: { enabled: boolean }) {
 
                 {/* Fees */}
                 {dryRunData.effects && (
-                  <div style={{ display: 'grid', gap: 4 }}>
-                    <div style={{ fontWeight: 600, color: '#475569' }}>Estimated fees</div>
-                    <div style={{ display: 'grid', gap: 2 }}>
+                  <div style={{ display: 'grid', gap: 2 }}>
+                    <div style={{ fontWeight: 600, color: '#475569', fontSize: 12 }}>Estimated fees</div>
+                    <div style={{ display: 'grid', gap: 1 }}>
                       <div style={{ fontFamily: 'monospace', color: '#64748b', fontSize: 11 }}>
                         {dryRunData.effects.gasObject.owner.AddressOwner || dryRunData.effects.gasObject.owner}
                       </div>
-                      <div style={{ fontWeight: 500 }}>
+                      <div style={{ fontWeight: 500, fontSize: 12 }}>
                         {formatUnits(BigInt(dryRunData.effects.gasUsed.computationCost) + BigInt(dryRunData.effects.gasUsed.storageCost) - BigInt(dryRunData.effects.gasUsed.storageRebate), 9)} SUI
                       </div>
                     </div>
@@ -208,15 +191,15 @@ export function SignBytesPanel({ enabled }: { enabled: boolean }) {
 
         {txDetails && (
           <div style={{ border: '1px solid #e5e7eb', borderRadius: 8, overflow: 'hidden', fontSize: 13 }}>
-            <div style={{ background: '#f8fafc', padding: '8px 12px', borderBottom: '1px solid #e5e7eb', fontWeight: 600, color: '#334155' }}>Transaction details</div>
-            <div style={{ padding: 12, display: 'grid', gap: 12, maxHeight: 400, overflowY: 'auto' }}>
+            <div style={{ background: '#f8fafc', padding: '6px 10px', borderBottom: '1px solid #e5e7eb', fontWeight: 600, color: '#334155' }}>Transaction details</div>
+            <div style={{ padding: 8, display: 'grid', gap: 8, maxHeight: 400, overflowY: 'auto' }}>
               
               <div>
-                <div style={{ fontWeight: 600, color: '#475569', marginBottom: 8 }}>Inputs</div>
-                <div style={{ display: 'grid', gap: 12 }}>
+                <div style={{ fontWeight: 600, color: '#475569', marginBottom: 4, fontSize: 12 }}>Inputs</div>
+                <div style={{ display: 'grid', gap: 6 }}>
                   {txDetails.inputs.map((input: any, i: number) => (
-                    <div key={i} style={{ display: 'grid', gap: 4 }}>
-                      <div style={{ fontWeight: 600, color: '#334155', fontSize: 12 }}>Input {i}</div>
+                    <div key={i} style={{ display: 'grid', gap: 2 }}>
+                      <div style={{ fontWeight: 600, color: '#334155', fontSize: 11 }}>Input {i}</div>
                       <InputDetail input={input} />
                     </div>
                   ))}
@@ -224,21 +207,21 @@ export function SignBytesPanel({ enabled }: { enabled: boolean }) {
               </div>
 
               <div>
-                <div style={{ fontWeight: 600, color: '#475569', marginBottom: 8 }}>Transactions</div>
-                <div style={{ display: 'grid', gap: 6 }}>
+                <div style={{ fontWeight: 600, color: '#475569', marginBottom: 4, fontSize: 12 }}>Transactions</div>
+                <div style={{ display: 'grid', gap: 4 }}>
                   {txDetails.commands.map((cmd: any, i: number) => {
                     const kind = Object.keys(cmd).find(k => k !== '$kind');
                     return (
-                      <div key={i} style={{ background: '#f9fafb', padding: '6px 10px', borderRadius: 6, fontFamily: 'monospace', fontSize: 11, border: '1px solid #f3f4f6' }}>
+                      <div key={i} style={{ background: '#f9fafb', padding: '4px 8px', borderRadius: 4, fontFamily: 'monospace', fontSize: 11, border: '1px solid #f3f4f6' }}>
                         <span style={{ color: '#2563eb', fontWeight: 600 }}>{kind}</span>
-                        <div style={{ color: '#64748b', marginTop: 2, overflowX: 'auto' }}>{JSON.stringify(cmd[kind!])}</div>
+                        <div style={{ color: '#64748b', marginTop: 1, overflowX: 'auto', whiteSpace: 'nowrap' }}>{JSON.stringify(cmd[kind!])}</div>
                       </div>
                     );
                   })}
                 </div>
               </div>
 
-              <div style={{ color: '#6b7280', fontSize: 12, borderTop: '1px solid #f3f4f6', paddingTop: 12, lineHeight: '1.4' }}>
+              <div style={{ color: '#6b7280', fontSize: 11, borderTop: '1px solid #f3f4f6', paddingTop: 8, lineHeight: '1.3' }}>
                 By approving this transaction, you are giving permission to transfer objects you own to the connected app.
               </div>
             </div>

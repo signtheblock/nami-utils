@@ -19,6 +19,14 @@ Notes
 - Ensure the selected RPC network matches your wallet's network.
 - For very large coin counts, merge may exceed limits; batching can be added if needed.
 
+## Deployment
+
+### AWS Hosting (CDK)
+This project is configured for automated deployment to AWS using S3 and CloudFront.
+
+- **Deploy command:** `npm run deploy:aws`
+- **Infrastructure details:** See [infra/INFRASTRUCTURE.md](./infra/INFRASTRUCTURE.md) for architecture and cost estimates.
+
 Tech Stack
 - Vite + React + TypeScript
 - @mysten/dapp-kit 0.17.3

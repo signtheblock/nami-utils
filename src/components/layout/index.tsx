@@ -49,8 +49,9 @@ export function Header({ rpcUrl, onRpcChange }: { rpcUrl: string; onRpcChange: (
           placeholder="RPC URL"
         />
         
-        <div style={{ marginLeft: 8 }}>
+        <div style={{ marginLeft: 8, display: 'flex', alignItems: 'center', gap: 8 }}>
           <ConnectButton />
+          {account && <CopyButton text={account.address} />}
         </div>
       </div>
     </div>
@@ -69,7 +70,7 @@ export function SideNav({ current, onSelect }: { current: UtilTab; onSelect: (t:
           <NavItem label="Sign Transaction" active={current === 'sign'} onClick={() => onSelect('sign')} icon="✍️" />
           <NavItem label="Split Coins" active={current === 'split'} onClick={() => onSelect('split')} icon="🪓" />
           <NavItem label="Transfer Object" active={current === 'transfer'} onClick={() => onSelect('transfer')} icon="📦" />
-          <NavItem label="Best Quote Swap" active={current === 'best-quote'} onClick={() => onSelect('best-quote')} icon="🔀" />
+          {/* <NavItem label="Best Quote Swap" active={current === 'best-quote'} onClick={() => onSelect('best-quote')} icon="🔀" /> */}
           <NavItem label="Create MultiSig" active={current === 'multisig-create'} onClick={() => onSelect('multisig-create')} icon="👥" />
           <NavItem label="Combine MultiSig" active={current === 'multisig-combine'} onClick={() => onSelect('multisig-combine')} icon="🔗" />
         </div>

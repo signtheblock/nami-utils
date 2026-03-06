@@ -32,7 +32,13 @@ export function CoinGroups({ address }: { address: string }) {
     <div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
         <div style={{ fontWeight: 600 }}>Your Coin Types</div>
-        <button onClick={refresh} disabled={loading} style={btnGray}>{loading ? 'Refreshing…' : 'Refresh'}</button>
+        <button 
+          onClick={refresh} 
+          disabled={loading} 
+          style={btnGray}
+        >
+          {loading ? 'Refreshing…' : 'Refresh'}
+        </button>
       </div>
       {error && <div style={{ color: 'crimson', marginBottom: 8 }}>{error}</div>}
       <div style={{ border: '1px solid #eee', borderRadius: 8, overflow: 'hidden' }}>

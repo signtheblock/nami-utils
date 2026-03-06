@@ -48,9 +48,10 @@ export function CreateMultiSigPanel() {
         
         let keyBytes;
         let scheme = p.scheme;
+        const looksLikeAddress = cleanKey.startsWith('0x') && cleanKey.length === 66;
 
         // Address resolution: if it looks like an address (0x... 66 chars), try to resolve public key from chain
-        if (cleanKey.startsWith('0x') && cleanKey.length === 66) {
+        if (looksLikeAddress) {
           try {
              const txs = await client.queryTransactionBlocks({ 
                  filter: { FromAddress: cleanKey }, 
@@ -74,6 +75,10 @@ export function CreateMultiSigPanel() {
              }
           } catch (err) {
               console.warn('Address lookup failed', err);
+          }
+
+          if (!keyBytes) {
+            throw new Error(`Could not fetch public key for address ${cleanKey}. No past transactions found for this address on the current network.`);
           }
         }
 
@@ -100,8 +105,16 @@ export function CreateMultiSigPanel() {
         else if (scheme === 'Secp256r1') pk = new Secp256r1PublicKey(keyBytes);
         else throw new Error('Unknown scheme');
 
-        // Return cleanKey (which might be the resolved base64 now) for the config
-        return { publicKey: pk, weight: p.weight, scheme, cleanKey };
+        // Return cleanKey (flagged base64) for the config
+        const flaggedKey = new Uint8Array(keyBytes.length + 1);
+        let flag = 0; // Ed25519
+        if (scheme === 'Secp256k1') flag = 1;
+        else if (scheme === 'Secp256r1') flag = 2;
+        
+        flaggedKey.set([flag]);
+        flaggedKey.set(keyBytes, 1);
+
+        return { publicKey: pk, weight: p.weight, scheme, cleanKey: toB64(flaggedKey) };
       }));
 
       const ms = MultiSigPublicKey.fromPublicKeys({ 
@@ -187,19 +200,32 @@ export function CreateMultiSigPanel() {
                   const len = bytes.length;
                   
                   let scheme: any = 'Ed25519';
+                  let outputKey = bytes;
                   
-                  // Intelligent Scheme Detection
                   if (len === 32) {
                       scheme = 'Ed25519';
+                      // Convert raw 32 to flagged 33
+                      const flagged = new Uint8Array(33);
+                      flagged.set([0]);
+                      flagged.set(bytes, 1);
+                      outputKey = flagged;
                   } else if (len === 33) {
                       if (bytes[0] === 0) {
                           scheme = 'Ed25519';
                       } else {
                           scheme = 'Secp256k1';
+                          // Raw compressed 33 to flagged 34
+                          const flagged = new Uint8Array(34);
+                          flagged.set([1]);
+                          flagged.set(bytes, 1);
+                          outputKey = flagged;
                       }
+                  } else if (len === 34) {
+                      if (bytes[0] === 1) scheme = 'Secp256k1';
+                      else if (bytes[0] === 2) scheme = 'Secp256r1';
                   }
 
-                  p.push({ key: toB64(bytes), weight: 1, scheme });
+                  p.push({ key: toB64(outputKey), weight: 1, scheme });
                   setParticipants(p);
                 }} 
                 style={{ ...btnSmall, width: 'fit-content', color: '#166534' }}

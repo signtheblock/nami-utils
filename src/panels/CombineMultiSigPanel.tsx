@@ -59,6 +59,8 @@ export function CombineMultiSigPanel() {
 
       // Pre-process signatures to find public keys for participants defined by address
       const validSigs = signatures.map(s => s.trim()).filter(Boolean);
+      if (validSigs.length === 0) throw new Error('No signatures provided.');
+
       const solvedKeys = new Map<string, Uint8Array>(); // Address -> PublicKeyBytes
 
       validSigs.forEach(sig => {
@@ -84,8 +86,6 @@ export function CombineMultiSigPanel() {
          // Check if we solved this key from the signatures
          if (solvedKeys.has(cleanKey)) {
              keyBytes = solvedKeys.get(cleanKey);
-             // We can infer scheme from the bytes length or we assume the config scheme is correct.
-             // But we already have the bytes, so we just use them.
          }
 
          // Try to resolve address to public key if it looks like an address and not yet solved
@@ -119,10 +119,10 @@ export function CombineMultiSigPanel() {
          }
 
         let pk;
-        // Handle Flagged Ed25519 keys (33 bytes with 0x00 prefix) provided by user
-        if (scheme === 'Ed25519' && keyBytes.length === 33 && keyBytes[0] === 0) {
-            keyBytes = keyBytes.slice(1);
-        }
+        // Handle Flagged keys
+        if (scheme === 'Ed25519' && keyBytes.length === 33 && keyBytes[0] === 0) keyBytes = keyBytes.slice(1);
+        else if (scheme === 'Secp256k1' && keyBytes.length === 34 && keyBytes[0] === 1) keyBytes = keyBytes.slice(1);
+        else if (scheme === 'Secp256r1' && keyBytes.length === 34 && keyBytes[0] === 2) keyBytes = keyBytes.slice(1);
 
         if (scheme === 'Ed25519') pk = new Ed25519PublicKey(keyBytes);
         else if (scheme === 'Secp256k1') pk = new Secp256k1PublicKey(keyBytes);
@@ -137,19 +137,19 @@ export function CombineMultiSigPanel() {
         publicKeys 
       });
 
-      // Verify against Transaction Sender if bytes are provided
+      const derivedAddress = ms.toSuiAddress();
+
+      // Verify against Transaction Sender
       if (txBytes.trim()) {
           try {
-             const tx = Transaction.from(fromB64(txBytes.trim()));
+             const tx = Transaction.from(txBytes.trim());
              const sender = tx.getData().sender;
-             const derivedAddress = ms.toSuiAddress();
-             
              if (sender && sender !== derivedAddress) {
                  throw new Error(
                      `MultiSig Address Mismatch!\n` +
                      `Transaction Sender: ${sender}\n` +
                      `Derived Address: ${derivedAddress}\n` +
-                     `Tip: Ensure you provided PUBLIC KEYS in the config, not Addresses. We could not resolve some addresses to public keys.`
+                     `Tip: Ensure the participants and threshold match the sender address exactly.`
                  );
              }
           } catch (e: any) {
@@ -158,17 +158,14 @@ export function CombineMultiSigPanel() {
           }
       }
 
-      // Filter empty sigs
-      if (validSigs.length === 0) throw new Error('No signatures provided.');
-
       // Combine
       const combinedSignature = ms.combinePartialSignatures(validSigs);
       setCombinedResult(combinedSignature);
       
       if (execute) {
-        // Execute
+        // Execute - Passing Base64 string directly
         const res = await client.executeTransactionBlock({
-          transactionBlock: fromB64(txBytes.trim()),
+          transactionBlock: txBytes.trim(),
           signature: combinedSignature,
           options: {
             showEffects: true,
@@ -185,7 +182,7 @@ export function CombineMultiSigPanel() {
             status, 
             error: failure 
         });
-
+        if (status === 'success') toast.success('Transaction executed successfully!');
       } else {
         toast.success('Signatures combined successfully.');
       }

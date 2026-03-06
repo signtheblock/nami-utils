@@ -10,7 +10,8 @@
     "test": "vitest",
     "test:run": "vitest run",
     "test:watch": "vitest --watch",
-    "coverage": "vitest run --coverage"
+    "coverage": "vitest run --coverage",
+    "deploy:aws": "npm run build && cd infra && npx cdk deploy"
   },
   "dependencies": {
     "@mysten/dapp-kit": "0.17.3",

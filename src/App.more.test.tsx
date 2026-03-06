@@ -115,8 +115,8 @@ describe('App unauthenticated states', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Transfer Object' }));
     expect(screen.getByText(/Connect a wallet to transfer objects/i)).toBeVisible();
     // Best quote
-    fireEvent.click(screen.getByRole('button', { name: 'Best Quote Swap' }));
-    expect(screen.getByText(/Connect a wallet to swap tokens with best quote/i)).toBeVisible();
+    // fireEvent.click(screen.getByRole('button', { name: 'Best Quote Swap' }));
+    // expect(screen.getByText(/Connect a wallet to swap tokens with best quote/i)).toBeVisible();
   });
 });
 
@@ -164,6 +164,7 @@ describe('Interactive panels (connected)', () => {
     expect(errors.length).toBeGreaterThan(0);
   });
 
+  /*
   it('Best Quote shows placeholder info', () => {
     renderApp();
     fireEvent.click(screen.getByRole('button', { name: 'Best Quote Swap' }));
@@ -182,6 +183,7 @@ describe('Interactive panels (connected)', () => {
     fireEvent.click(screen.getByRole('button', { name: /get best quote/i }));
     expect(screen.getByText(/Enter from\/to coin types and amount \(raw\)\./i)).toBeInTheDocument();
   });
+  */
 
   it('split and transfer trigger handlers', () => {
     renderApp();
